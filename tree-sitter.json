@@ -9,6 +9,7 @@
       "file-types": ["tk", "tcl", "tm"],
       "injection-regex": "^tcl$",
       "highlights": "queries/tcl/highlights.scm",
+      "locals": "queries/tcl/locals.scm",
       "class-name": "TreeSitterTcl"
     }
   ],

@@ -182,3 +182,22 @@ foreach name "ABC DEF XYZ" {
         (simple_word)
         (word_list
           (quoted_word))))))
+
+================================================================================
+Regexp with switches and a braced pattern
+================================================================================
+
+set words [regexp -all -inline {[[:alpha:]][[:alpha:]']*} $phrase]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (set
+    (id)
+    (command_substitution
+      (regexp
+        (simple_word)
+        (simple_word)
+        (braced_word_simple)
+        (variable_substitution
+          (id))))))

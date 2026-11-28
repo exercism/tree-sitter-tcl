@@ -41,3 +41,130 @@ expr {$var eq "sec" && $bar}
           (quoted_word))
         (variable_substitution
           (id))))))
+
+================================================================================
+Unbraced expr
+================================================================================
+
+set n [expr $n-1]
+expr $sum + $digit ** $length
+expr $w ? 3 : $l ? 0 : 1
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (set
+    (id)
+    (command_substitution
+      (expr_cmd
+        (expr
+          (binop_expr
+            (variable_substitution
+              (id))
+            (number))))))
+  (expr_cmd
+    (expr
+      (binop_expr
+        (variable_substitution
+          (id))
+        (binop_expr
+          (variable_substitution
+            (id))
+          (variable_substitution
+            (id))))))
+  (expr_cmd
+    (expr
+      (ternary_expr
+        (variable_substitution
+          (id))
+        (number)
+        (ternary_expr
+          (variable_substitution
+            (id))
+          (number)
+          (number))))))
+
+================================================================================
+Math functions with no or several arguments
+================================================================================
+
+expr {int(rand() * 16 + 3)}
+expr {hypot($x, $y) + max($a, $b, 1)}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expr_cmd
+    (expr
+      (function_call
+        (simple_word)
+        (function_arguments
+          (binop_expr
+            (binop_expr
+              (function_call
+                (simple_word))
+              (number))
+            (number))))))
+  (expr_cmd
+    (expr
+      (binop_expr
+        (function_call
+          (simple_word)
+          (function_arguments
+            (variable_substitution
+              (id))
+            (variable_substitution
+              (id))))
+        (function_call
+          (simple_word)
+          (function_arguments
+            (variable_substitution
+              (id))
+            (variable_substitution
+              (id))
+            (number)))))))
+
+================================================================================
+Operators without spaces
+================================================================================
+
+expr {$newval%2==0}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expr_cmd
+    (expr
+      (binop_expr
+        (binop_expr
+          (variable_substitution
+            (id))
+          (number))
+        (number)))))
+
+================================================================================
+Booleans and number forms
+================================================================================
+
+expr {$sum % 10 == 0 ? true : false}
+expr {0xff + 1e9 + .5}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expr_cmd
+    (expr
+      (ternary_expr
+        (binop_expr
+          (binop_expr
+            (variable_substitution
+              (id))
+            (number))
+          (number)))))
+  (expr_cmd
+    (expr
+      (binop_expr
+        (binop_expr
+          (number)
+          (number))
+        (number)))))

@@ -207,3 +207,109 @@ foo bar\;baz
       (simple_word)
       (escaped_character)
       (simple_word))))
+
+================================================================================
+Try with trap and on handlers
+================================================================================
+
+try {
+    uplevel $script
+} trap {ARITH DIVZERO} {} {
+    return "division by zero"
+} on error {err opts} {
+    return -code error {*}$opts
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (try
+    (braced_word
+      (command
+        (simple_word)
+        (word_list
+          (variable_substitution
+            (id)))))
+    (trap
+      (braced_word_simple)
+      (arguments)
+      (braced_word
+        (command
+          (simple_word)
+          (word_list
+            (quoted_word)))))
+    (on
+      (arguments
+        (argument
+          (simple_word))
+        (argument
+          (simple_word)))
+      (braced_word
+        (command
+          (simple_word)
+          (word_list
+            (simple_word)
+            (simple_word)
+            (unpack)
+            (variable_substitution
+              (id))))))))
+
+================================================================================
+Catch with result and options variables
+================================================================================
+
+set code [catch {
+    eval $script
+} result options]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (set
+    (id)
+    (command_substitution
+      (catch
+        (braced_word
+          (command
+            (simple_word)
+            (word_list
+              (variable_substitution
+                (id)))))
+        (simple_word)
+        (simple_word)))))
+
+================================================================================
+Variable with a braced value
+================================================================================
+
+variable template {%s, you are the %s customer we serve today. Thank you!}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable
+    (simple_word)
+    (braced_word_simple)))
+
+================================================================================
+Comment after an opening brace
+================================================================================
+
+foreach tl $vertices {    ;# top left vertex
+    incr count
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (foreach
+    (arguments
+      (simple_word))
+    (variable_substitution
+      (id))
+    (braced_word
+      (comment)
+      (command
+        (simple_word)
+        (word_list
+          (simple_word))))))

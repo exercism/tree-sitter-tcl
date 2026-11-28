@@ -79,3 +79,36 @@ set {foo bar
 --------------------------------------------------------------------------------
 
 (ERROR)
+
+================================================================================
+Set with a variable holding the name
+================================================================================
+
+set $varname $item
+dict for {k v} $input {set $k $v}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (set
+    (variable_substitution
+      (id))
+    (variable_substitution
+      (id)))
+  (command
+    (simple_word)
+    (word_list
+      (simple_word)
+      (braced_word
+        (command
+          (simple_word)
+          (word_list
+            (simple_word))))
+      (variable_substitution
+        (id))
+      (braced_word
+        (set
+          (variable_substitution
+            (id))
+          (variable_substitution
+            (id)))))))

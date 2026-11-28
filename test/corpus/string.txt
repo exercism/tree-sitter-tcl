@@ -313,3 +313,27 @@ set text "${name"
 --------------------------------------------------------------------------------
 
 (ERROR)
+
+================================================================================
+Quoted word with an escaped bracket
+================================================================================
+
+proc "on$planet" {ageInSeconds} "
+    return \[expr {1.0 * \$ageInSeconds / $secondsPerPlanetYear}]
+"
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (procedure
+    (quoted_word
+      (variable_substitution
+        (id)))
+    (arguments
+      (argument
+        (simple_word)))
+    (quoted_word
+      (escaped_character)
+      (escaped_character)
+      (variable_substitution
+        (id)))))

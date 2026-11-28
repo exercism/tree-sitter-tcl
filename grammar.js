@@ -19,6 +19,26 @@ const PREC = {
 
 const interleaved1 = (rule, delim) => seq(rule, repeat(seq(delim, rule)));
 
+const unaryExpr = (expr) => prec.left(PREC.unary, seq(choice('-', '+', '~', '!'), expr));
+
+const binopExpr = ($, expr) => choice(
+  prec.left(PREC.exp, seq(expr, '**', expr)),
+  prec.left(PREC.muldiv, seq(expr, choice('/', '*', '%'), expr)),
+  prec.left(PREC.addsub, seq(expr, choice('+', '-'), expr)),
+  prec.left(PREC.shift, seq(expr, choice('<<', '>>'), expr)),
+  prec.left(PREC.compare, seq(expr, choice('>', '<', '>=', '<='), expr)),
+  prec.left(PREC.equal_bool, seq(expr, choice('==', '!='), expr)),
+  prec.left(PREC.equal_string, seq(expr, choice(alias($._op_eq, 'eq'), alias($._op_ne, 'ne')), expr)),
+  prec.left(PREC.contain, seq(expr, choice(alias($._op_in, 'in'), alias($._op_ni, 'ni')), expr)),
+  prec.left(PREC.and_bit, seq(expr, '&', expr)),
+  prec.left(PREC.xor_bit, seq(expr, '^', expr)),
+  prec.left(PREC.or_bit, seq(expr, '|', expr)),
+  prec.left(PREC.and_logical, seq(expr, '&&', expr)),
+  prec.left(PREC.or_logical, seq(expr, '||', expr)),
+);
+
+const ternaryExpr = (expr) => prec.right(PREC.ternary, seq(expr, '?', expr, ':', expr));
+
 module.exports = grammar({
   name: 'tcl',
 
@@ -63,19 +83,32 @@ module.exports = grammar({
       $.set,
       $.try,
       $.foreach,
+      $.for,
       $.expr_cmd,
       $.while,
       $.catch,
       $.regexp,
       $.regsub,
+      $.variable,
     ),
 
     // regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?
     regexp: $ => seq(
       'regexp',
-      $._word_simple, // exp
-      $._concat_word, // string
-      repeat($._concat_word),
+      repeat1(seq(
+        optional($.unpack),
+        choice($.braced_word_simple, $._concat_word),
+      )),
+    ),
+
+    // variable ?name value ...? name ?value?
+    // The values are data, so braces keep their contents literal.
+    variable: $ => seq(
+      'variable',
+      repeat1(seq(
+        optional($.unpack),
+        choice($.braced_word_simple, $._concat_word),
+      )),
     ),
 
     regsub: $ => seq(
@@ -88,9 +121,23 @@ module.exports = grammar({
 
     while: $ => seq('while', $.expr, $._word),
 
+    // for start test next body
+    for: $ => seq('for', $._word, $.expr, $._word, $._word),
+
     expr_cmd: $ => seq('expr', $.expr),
 
-    foreach: $ => seq('foreach', $.arguments, $._word_simple, $._word),
+    // foreach varList list ?varList list ...? body
+    // Later variable lists are single names, since a braced one can't be told
+    // apart from the body until after its closing brace.
+    foreach: $ => seq(
+      'foreach',
+      $.arguments,
+      $._word_simple,
+      repeat(seq(alias($._simple_arguments, $.arguments), $._word_simple)),
+      $._word,
+    ),
+
+    _simple_arguments: $ => $.simple_word,
 
     global: $ => seq('global', repeat($._concat_word)),
 
@@ -99,13 +146,24 @@ module.exports = grammar({
     try: $ => seq(
       'try',
       $._word,
-      optional(seq(
-        'on',
-        'error',
-        $.arguments,
-        $._word,
-      )),
+      repeat(choice($.on, $.trap)),
       optional($.finally),
+    ),
+
+    // on code variableList script
+    on: $ => seq(
+      'on',
+      choice('ok', 'error', 'return', 'break', 'continue', $.number),
+      $.arguments,
+      $._word,
+    ),
+
+    // trap pattern variableList script
+    trap: $ => seq(
+      'trap',
+      $._word_simple,
+      $.arguments,
+      $._word,
     ),
 
     finally: $=> seq('finally', $._word),
@@ -201,7 +259,7 @@ module.exports = grammar({
 
     braced_word: $ => choice(
       $._braced_star,
-      seq('{', optional(seq(
+      seq('{', repeat($._terminator), optional(seq(
         interleaved1($._command, repeat1($._terminator)),
         repeat($._terminator),
       )), '}'),
@@ -227,10 +285,19 @@ module.exports = grammar({
         field('name', $.braced_word_simple),
         seq($.id, optional($.array_index)),
         seq('$', '{', /[^}]+/, '}'),
+        alias($._set_variable_name, $.variable_substitution),
+        $.command_substitution,
       ),
       optional($._word_simple),
     ),
 
+
+    // set $name value, where the variable holds the name of the variable.
+    _set_variable_name: $ => seq(
+      '$',
+      alias($._id_immediate, $.id),
+      optional($.array_index),
+    ),
 
     procedure: $ => seq(
       'proc',
@@ -256,13 +323,24 @@ module.exports = grammar({
       $.simple_word,
     ),
 
-    number: $ => /[+-]?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?/,
-    _boolean: $ => token(choice(
-      '1', '0',
-      /[Tt][Rr][Uu][Ee]/,
-      /[Ff][Aa][Ll][Ss][Ee]/,
-    )),
+    _function_name: _ => /[a-zA-Z_][a-zA-Z0-9_]*/,
 
+    function_call: $ => seq(
+      field('name', alias($._function_name, $.simple_word)),
+      token.immediate('('),
+      optional(field('arguments', $.function_arguments)),
+      ')',
+    ),
+
+    function_arguments: $ => interleaved1($._expr, ','),
+
+    number: $ => /[+-]?(0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?)/,
+    // 1 and 0 lex as numbers.
+    _boolean: $ => choice(
+      // Above _function_name, so that `true` and `false` are booleans.
+      token(prec(1, /[Tt][Rr][Uu][Ee]/)),
+      token(prec(1, /[Ff][Aa][Ll][Ss][Ee]/)),
+    ),
     _expr_atom_no_brace: $ => choice(
       // As a numeric value, either integer or floating-point.
       $.number,
@@ -273,7 +351,7 @@ module.exports = grammar({
       // As a mathematical function whose arguments have any of the above
       // forms for operands, such as sin($x). See MATH FUNCTIONS below for a
       // discussion of how mathematical functions are handled.
-      seq($.simple_word, '(', $._expr, ')'),
+      $.function_call,
 
       // As a Tcl command enclosed in brackets. The command will be executed
       // and its result will be used as the operand.
@@ -304,34 +382,42 @@ module.exports = grammar({
       $.braced_word_simple,
     ),
 
-    expr: $ => choice(
-      seq('{', $._expr, '}'),
+    // An unbraced expression, such as `expr $a + 1` or `if ![cmd] {...}`.
+    // Its operands can't be braced words, so that a following braced body
+    // can't be read as part of the expression.
+    _expr_unbraced: $ => choice(
+      alias($._unary_expr_unbraced, $.unary_expr),
+      alias($._binop_expr_unbraced, $.binop_expr),
+      alias($._ternary_expr_unbraced, $.ternary_expr),
+      $.escaped_character,
+      seq('(', $._expr, ')'),
       $._expr_atom_no_brace,
     ),
 
-    unary_expr: $ => prec.left(PREC.unary, seq(choice('-', '+', '~', '!'), $._expr)),
-
-    binop_expr: $ => choice(
-      prec.left(PREC.exp, seq($._expr, '**', $._expr)),
-      prec.left(PREC.muldiv, seq($._expr, choice('/', '*', '%'), $._expr)),
-      prec.left(PREC.addsub, seq($._expr, choice('+', '-'), $._expr)),
-      prec.left(PREC.shift, seq($._expr, choice('<<', '>>'), $._expr)),
-      prec.left(PREC.compare, seq($._expr, choice('>', '<', '>=', '<='), $._expr)),
-      prec.left(PREC.equal_bool, seq($._expr, choice('==', '!='), $._expr)),
-      prec.left(PREC.equal_string, seq($._expr, choice('eq', 'ne'), $._expr)),
-      prec.left(PREC.contain, seq($._expr, choice('in', 'ni'), $._expr)),
-      prec.left(PREC.and_bit, seq($._expr, '&', $._expr)),
-      prec.left(PREC.xor_bit, seq($._expr, '^', $._expr)),
-      prec.left(PREC.or_bit, seq($._expr, '|', $._expr)),
-      prec.left(PREC.and_logical, seq($._expr, '&&', $._expr)),
-      prec.left(PREC.or_logical, seq($._expr, '||', $._expr)),
+    expr: $ => choice(
+      seq('{', $._expr, '}'),
+      $._expr_unbraced,
     ),
 
-    ternary_expr: $ => prec.left(PREC.ternary, seq($._expr, '?', $._expr, ':', $._expr)),
+    unary_expr: $ => unaryExpr($._expr),
+    _unary_expr_unbraced: $ => unaryExpr($._expr_unbraced),
+
+    binop_expr: $ => binopExpr($, $._expr),
+    _binop_expr_unbraced: $ => binopExpr($, $._expr_unbraced),
+
+    ternary_expr: $ => ternaryExpr($._expr),
+    _ternary_expr_unbraced: $ => ternaryExpr($._expr_unbraced),
+
+    // Not keywords, so that `$a%2` still lexes `%` after an operand.
+    _op_eq: _ => token(prec(1, /eq/)),
+    _op_ne: _ => token(prec(1, /ne/)),
+    _op_in: _ => token(prec(1, /in/)),
+    _op_ni: _ => token(prec(1, /ni/)),
 
     elseif: $ => seq(
       'elseif',
       field('condition', $.expr),
+      optional('then'),
       field('consequence', $._word),
     ),
 
@@ -343,10 +429,14 @@ module.exports = grammar({
     if: $ => seq(
       'if',
       field('condition', $.expr),
+      optional('then'),
       field('consequence', $._word),
       repeat(field('alternative', $.elseif)),
-      optional(field('alternative', $.else)),
+      optional(field('alternative', choice($.else, alias($._implicit_else, $.else)))),
     ),
+
+    // The else keyword is optional: if {$a} {...} {...}
+    _implicit_else: $ => field('consequence', $._word),
 
     _conditional: $ => choice(
       $.if,
@@ -358,7 +448,7 @@ module.exports = grammar({
     catch: $ => seq(
       'catch',
       $._word,
-      optional($._concat_word),
+      optional(seq($._concat_word, optional($._concat_word))),
     ),
 
     quoted_word: $ => seq(
@@ -375,7 +465,7 @@ module.exports = grammar({
 
     escaped_character: _ => /\\./,
 
-    _quoted_word_content: _ => token(prec(-1, /[^$\\\[\]"]+/)),
+    _quoted_word_content: _ => token(prec(-1, /[^$\\\["]+/)),
 
     command_substitution: $ => seq('[', $._command, ']'),
 

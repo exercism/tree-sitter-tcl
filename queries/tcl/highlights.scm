@@ -112,21 +112,26 @@
  "on"
  "set"
  "try"
+ "trap"
  "finally"
+ "variable"
  ] @keyword
+
+(variable (simple_word) @variable)
 
 (unpack) @operator
 
 [
  "while"
  "foreach"
- ; "for"
+ "for"
  ] @repeat @keyword
 
 [
  "if"
  "else"
  "elseif"
+ "then"
  ] @conditional @keyword
 
 [

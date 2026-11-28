@@ -7,6 +7,19 @@
 
 A Tree-sitter parser for Tcl files.
 
+## Exercism's fork
+
+Exercism's representer uses the `exercism` branch of this fork. The branch adds support for these constructs, each with a corpus test:
+
+- `then` after `if` and `elseif` conditions, and an `else` body without the `else` keyword.
+- Unbraced expressions, such as `expr $n - 1` and `if ![cmd] {...}`.
+- Math functions with no or several arguments, such as `rand()` and `max($a, $b)`, as `function_call` nodes.
+- `for` loops, `foreach` with several variable lists, `try` with `trap` and `on` handlers, and `catch` with result and options variables.
+- `regexp` switches before a braced pattern, `variable` with braced values, and `set $name value`.
+- A comment straight after an opening brace, and an escaped `[` in a quoted word.
+
+It doesn't parse a `$` that is followed by no name inside a braced script, such as `{^NOW$}` in a `switch` body.
+
 ## References
 
 - [Tcl Language](https://www.tcl-lang.org/about/language.html)

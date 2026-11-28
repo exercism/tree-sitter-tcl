@@ -41,3 +41,82 @@ foreach item {*}$values {puts $item}
         (word_list
           (variable_substitution
             (id)))))))
+
+================================================================================
+Foreach with several variable lists
+================================================================================
+
+foreach L [split $left ""] R [split $right ""] {
+    if {$L ne $R} {incr count}
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (foreach
+    (arguments
+      (simple_word))
+    (command_substitution
+      (command
+        (simple_word)
+        (word_list
+          (variable_substitution
+            (id))
+          (quoted_word))))
+    (arguments
+      (simple_word))
+    (command_substitution
+      (command
+        (simple_word)
+        (word_list
+          (variable_substitution
+            (id))
+          (quoted_word))))
+    (braced_word
+      (if
+        (expr
+          (binop_expr
+            (variable_substitution
+              (id))
+            (variable_substitution
+              (id))))
+        (braced_word
+          (command
+            (simple_word)
+            (word_list
+              (simple_word))))))))
+
+================================================================================
+For loop
+================================================================================
+
+for {set i 0} {$i < $limit} {incr i} {
+    lappend result $i
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for
+    (braced_word
+      (set
+        (id)
+        (simple_word)))
+    (expr
+      (binop_expr
+        (variable_substitution
+          (id))
+        (variable_substitution
+          (id))))
+    (braced_word
+      (command
+        (simple_word)
+        (word_list
+          (simple_word))))
+    (braced_word
+      (command
+        (simple_word)
+        (word_list
+          (simple_word)
+          (variable_substitution
+            (id)))))))
