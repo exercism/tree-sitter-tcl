@@ -105,3 +105,38 @@ puts prefix$items(first)suffix
         (array_index
           (simple_word)))
       (simple_word))))
+
+================================================================================
+Array index with several words
+================================================================================
+
+puts $x(a b)
+assert {gcd($a, $m) == 1} "a and m must be coprime."
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (command
+    (simple_word)
+    (word_list
+      (variable_substitution
+        (id)
+        (array_index
+          (simple_word)
+          (simple_word)))))
+  (command
+    (simple_word)
+    (word_list
+      (braced_word
+        (command
+          (simple_word)
+          (array_index
+            (variable_substitution
+              (id))
+            (simple_word)
+            (variable_substitution
+              (id)))
+          (word_list
+            (simple_word)
+            (simple_word))))
+      (quoted_word))))

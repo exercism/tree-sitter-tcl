@@ -961,8 +961,11 @@
           }
         },
         {
-          "type": "SYMBOL",
-          "name": "_word_with_substitutions"
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_word_with_substitutions"
+          }
         },
         {
           "type": "STRING",

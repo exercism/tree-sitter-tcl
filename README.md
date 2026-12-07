@@ -17,6 +17,7 @@ Exercism's representer uses the `exercism` branch of this fork. The branch adds 
 - `for` loops, `foreach` with several variable lists, `try` with `trap` and `on` handlers, and `catch` with result and options variables.
 - `regexp` switches before a braced pattern, `variable` with braced values, and `set $name value`.
 - A comment straight after an opening brace, and an escaped `[` in a quoted word.
+- Array indices with spaces, such as `$x(a b)`. This also lets a braced argument such as `{gcd($a, $m) == 1}` parse.
 
 It doesn't parse a `$` that is followed by no name inside a braced script, such as `{^NOW$}` in a `switch` body.
 
