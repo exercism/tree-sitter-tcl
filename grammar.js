@@ -247,7 +247,7 @@ module.exports = grammar({
       repeat(seq($._ns_delim, $._ident_imm)),
     ),
 
-    array_index: $ => seq(token.immediate('('), $._word_with_substitutions, ')'),
+    array_index: $ => seq(token.immediate('('), repeat1($._word_with_substitutions), ')'),
 
     variable_substitution: $ => seq(
       choice(
